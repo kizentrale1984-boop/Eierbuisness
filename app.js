@@ -503,8 +503,16 @@ function bindWelcome() {
 function renderTabs() {
   $('#tabs').innerHTML = TABS.map(([k, t, i]) => `<button data-go="${k}" class="${ui.tab === k ? 'on' : ''}" aria-label="${t}">${ic(i)}<span>${t}</span></button>`).join('');
 }
+let installEv = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; renderBanner(); });
+window.addEventListener('appinstalled', () => { installEv = null; renderBanner(); toast('Eierbusiness wurde installiert'); });
 function renderBanner() {
   let h = '';
+  if (PWA && installEv) {
+    $('#banner').innerHTML = `<button class="banner ok" id="instBtn" style="width:100%;text-align:left">${ic('dl')}<span><b>Als App installieren</b> – tippe hier, dann erscheint Eierbusiness mit eigenem Icon auf dem Startbildschirm.</span></button>`;
+    $('#instBtn').onclick = async () => { const ev = installEv; installEv = null; ev.prompt(); try { await ev.userChoice; } catch (e) {} renderBanner(); };
+    return;
+  }
   if (store.mode === 'local' && PWA) {
     const lb = lastBackup(), days = lb ? Math.round((Date.parse(today()) - Date.parse(lb)) / 864e5) : null;
     const hasData = Object.keys(S.inc).length + Object.keys(S.papa).length + Object.keys(S.hist).length > 0;
